@@ -1,0 +1,52 @@
+name: Build SchoolClient Setup
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Generate Icon & Publish Client EXE
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          $bmp = New-Object System.Drawing.Bitmap(64, 64)
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.SmoothingMode = 'AntiAlias'
+          $g.Clear([System.Drawing.Color]::FromArgb(16, 185, 129))
+          $g.FillRectangle([System.Drawing.Brushes]::White, 14, 16, 36, 24)
+          $g.FillRectangle([System.Drawing.Brushes]::White, 24, 44, 16, 6)
+          $ico = [System.Drawing.Icon]::FromHandle($bmp.GetHicon())
+          $fs = [System.IO.File]::OpenWrite("client.ico")
+          $ico.Save($fs); $fs.Close()
+          (Get-Content SchoolClient.csproj).Replace('</PropertyGroup>', '<ApplicationIcon>client.ico</ApplicationIcon></PropertyGroup>') | Set-Content SchoolClient.csproj
+          dotnet publish SchoolClient.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
+          Copy-Item client.ico publish\client.ico
+      - name: Create Client Setup Installer
+        shell: pwsh
+        run: |
+          @"
+          [Setup]
+          AppName=SchoolClient
+          AppVersion=1.0
+          DefaultDirName=C:\SchoolClient
+          OutputDir=.
+          OutputBaseFilename=SchoolClient_Setup
+          SetupIconFile=client.ico
+          [Files]
+          Source: "publish\SchoolClient.exe"; DestDir: "{app}"
+          Source: "publish\client.ico"; DestDir: "{app}"
+          [Icons]
+          Name: "{commondesktop}\SchoolClient - الإدارة"; Filename: "{app}\SchoolClient.exe"; IconFilename: "{app}\client.ico"
+          [Run]
+          Filename: "{app}\SchoolClient.exe"; Flags: nowait postinstall skipifsilent
+          "@ | Out-File -Encoding UTF8 setup.iss
+          iscc setup.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SchoolClient-App
+          path: |
+            publish/SchoolClient.exe
+            SchoolClient_Setup.exe
