@@ -1,92 +1,61 @@
 using System;
 using System.Drawing;
+using System.Text.Json;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace SchoolClientApp
 {
     public class LoginForm : Form
     {
+        public string ServerIp { get; private set; } = "";
+        public UserInfo CurrentUser { get; private set; }
         private TextBox txtIp, txtUser, txtPass;
-        private Label lblStatus;
-        private Button btnLogin;
+        private Label lblScan;
 
         public LoginForm()
         {
-            Text = "تسجيل الدخول — نظام البث المدرسي (دار الحكمة)";
-            Size = new Size(440, 390);
-            StartPosition = FormStartPosition.CenterScreen;
-            FormBorderStyle = FormBorderStyle.FixedDialog;
-            MaximizeBox = false; MinimizeBox = false;
+            Text = "تسجيل الدخول — البث المدرسي الذكي (v2.0)";
+            Size = new Size(460, 400); StartPosition = FormStartPosition.CenterScreen;
+            FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false;
             RightToLeft = RightToLeft.Yes; RightToLeftLayout = true;
-            Font = new Font("Segoe UI", 10f);
-            BackColor = Color.FromArgb(243, 246, 250);
+            Font = new Font("Segoe UI", 10f); BackColor = ClientUI.SlateBg;
 
-            var top = new Panel { Dock = DockStyle.Top, Height = 64, BackColor = Color.FromArgb(15, 23, 42) };
-            top.Controls.Add(new Label { Text = "  بوابة الإدارة المدرسية (المدير / الوكيل / المرشد)", Dock = DockStyle.Fill, ForeColor = Color.White, Font = new Font("Segoe UI", 11.5f, FontStyle.Bold), TextAlign = ContentAlignment.MiddleLeft });
+            var top = new Panel { Dock = DockStyle.Top, Height = 64, BackColor = ClientUI.DarkTeal };
+            top.Controls.Add(new Label { Text = "🏫  بوابة الإدارة — ثانوية دار الحكمة", Dock = DockStyle.Fill, ForeColor = Color.White, Font = new Font("Segoe UI", 12f, FontStyle.Bold), TextAlign = ContentAlignment.MiddleCenter });
 
-            var grid = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 5, ColumnCount = 2, Padding = new Padding(22, 16, 22, 16) };
-            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 115f));
-            grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-            for (int i = 0; i < 4; i++) grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 42f));
-            grid.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+            var p = new Panel { Dock = DockStyle.Fill, Padding = new Padding(30, 18, 30, 18) };
+            txtIp = new TextBox { Location = new Point(30, 38), Width = 380, RightToLeft = RightToLeft.No };
+            lblScan = new Label { Text = "⏳ جاري البحث التلقائي عن السيرفر...", Location = new Point(30, 68), Width = 380, ForeColor = ClientUI.Emerald, Font = new Font("Segoe UI", 9f) };
+            txtUser = new TextBox { Location = new Point(30, 118), Width = 380, RightToLeft = RightToLeft.No, PlaceholderText = "wakeel / admin / morshed" };
+            txtPass = new TextBox { Location = new Point(30, 178), Width = 380, RightToLeft = RightToLeft.No, UseSystemPasswordChar = true };
+            var btn = ClientUI.MakeBtn("🔐 دخول إلى لوحة التحكم", ClientUI.Emerald, new Size(380, 42));
+            btn.Location = new Point(30, 230);
+            btn.Click += async (s, e) => await DoLogin(btn);
 
-            ClientApi.LoadSavedIP();
-            grid.Controls.Add(MakeLbl("IP السيرفر:"), 0, 0);
-            txtIp = new TextBox { Dock = DockStyle.Fill, RightToLeft = RightToLeft.No, Text = ClientApi.ServerIP, PlaceholderText = "جاري البحث التلقائي..." };
-            grid.Controls.Add(txtIp, 1, 0);
-
-            grid.Controls.Add(MakeLbl("اسم المستخدم:"), 0, 1);
-            txtUser = new TextBox { Dock = DockStyle.Fill, RightToLeft = RightToLeft.No, PlaceholderText = "admin / wakeel / morshed" };
-            grid.Controls.Add(txtUser, 1, 1);
-
-            grid.Controls.Add(MakeLbl("كلمة المرور:"), 0, 2);
-            txtPass = new TextBox { Dock = DockStyle.Fill, RightToLeft = RightToLeft.No, PasswordChar = '●' };
-            grid.Controls.Add(txtPass, 1, 2);
-
-            lblStatus = new Label { Text = "جاري البحث عن السيرفر المركزي...", Dock = DockStyle.Fill, ForeColor = Color.FromArgb(2, 132, 199), TextAlign = ContentAlignment.MiddleCenter };
-            grid.Controls.Add(lblStatus, 0, 3); grid.SetColumnSpan(lblStatus, 2);
-
-            btnLogin = new Button
-            {
-                Text = "دخول إلى لوحة الإرسال", Dock = DockStyle.Fill, BackColor = Color.FromArgb(22, 163, 74),
-                ForeColor = Color.White, FlatStyle = FlatStyle.Flat, Font = new Font("Segoe UI", 10.5f, FontStyle.Bold), Cursor = Cursors.Hand
-            };
-            btnLogin.FlatAppearance.BorderSize = 0;
-            btnLogin.Click += async (s, e) => await DoLogin();
-            grid.Controls.Add(btnLogin, 0, 4); grid.SetColumnSpan(btnLogin, 2);
-
-            Controls.Add(grid); Controls.Add(top);
-            AcceptButton = btnLogin;
-
-            Shown += async (s, e) => {
-                if (string.IsNullOrEmpty(txtIp.Text))
-                {
-                    string ip = await ClientApi.AutoDiscoverAsync();
-                    if (!string.IsNullOrEmpty(ip)) { txtIp.Text = ip; lblStatus.Text = "● تم العثور على السيرفر: " + ip; }
-                    else lblStatus.Text = "أدخل عنوان IP السيرفر يدوياً";
-                }
-                else lblStatus.Text = "جاهز لتسجيل الدخول";
-            };
+            p.Controls.AddRange(new Control[] {
+                new Label { Text = "عنوان IP السيرفر المركزي:", Location = new Point(30, 14), AutoSize = true }, txtIp, lblScan,
+                new Label { Text = "اسم المستخدم:", Location = new Point(30, 94), AutoSize = true }, txtUser,
+                new Label { Text = "كلمة المرور:", Location = new Point(30, 154), AutoSize = true }, txtPass, btn
+            });
+            Controls.Add(p); Controls.Add(top); AcceptButton = btn;
+            Shown += async (s, e) => { string ip = await ClientApi.DiscoverServerAsync(); if (!string.IsNullOrEmpty(ip)) { txtIp.Text = ip; lblScan.Text = "✅ تم اكتشاف السيرفر تلقائياً: " + ip; } };
         }
 
-        private Label MakeLbl(string t) => new Label { Text = t, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft };
-
-        private async System.Threading.Tasks.Task DoLogin()
+        private async Task DoLogin(Button btn)
         {
-            string ip = txtIp.Text.Trim();
-            if (string.IsNullOrEmpty(ip) || string.IsNullOrEmpty(txtUser.Text) || string.IsNullOrEmpty(txtPass.Text))
-            { MessageBox.Show("يرجى تعبئة جميع الحقول."); return; }
-
-            btnLogin.Enabled = false;
-            lblStatus.Text = "جاري التحقق من البيانات...";
+            string ip = txtIp.Text.Trim(), u = txtUser.Text.Trim(), p = txtPass.Text.Trim();
+            if (string.IsNullOrEmpty(ip) || string.IsNullOrEmpty(u) || string.IsNullOrEmpty(p)) { MessageBox.Show("يرجى تعبئة جميع الحقول."); return; }
+            btn.Enabled = false; btn.Text = "⏳ جاري التحقق...";
             try
             {
-                var u = await ClientApi.LoginAsync(ip, txtUser.Text, txtPass.Text);
-                if (u != null) { DialogResult = DialogResult.OK; Close(); }
-                else { lblStatus.Text = "⚠ اسم المستخدم أو كلمة المرور غير صحيحة"; lblStatus.ForeColor = Color.Red; }
+                var res = await ClientApi.Http.GetAsync($"http://{ip}:8090/api/login?u={Uri.EscapeDataString(u)}&p={Uri.EscapeDataString(p)}");
+                if (!res.IsSuccessStatusCode) { MessageBox.Show("بيانات الدخول غير صحيحة."); return; }
+                CurrentUser = JsonSerializer.Deserialize<UserInfo>(await res.Content.ReadAsStringAsync());
+                ServerIp = ip; DialogResult = DialogResult.OK; Close();
             }
-            catch { lblStatus.Text = "⚠ تعذر الاتصال بالسيرفر المركزي"; lblStatus.ForeColor = Color.Red; }
-            btnLogin.Enabled = true;
+            catch { MessageBox.Show("تعذر الاتصال بالسيرفر! تأكد من تشغيل السيرفر."); }
+            finally { btn.Enabled = true; btn.Text = "🔐 دخول إلى لوحة التحكم"; }
         }
     }
 }
