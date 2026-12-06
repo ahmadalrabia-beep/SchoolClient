@@ -1,4 +1,4 @@
-name: Build SchoolClient Setup
+name: Build SchoolClient Desktop
 on: [push, workflow_dispatch]
 jobs:
   build:
@@ -8,45 +8,52 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
-      - name: Generate Icon & Publish Client EXE
+      - name: Generate App Icon & Publish EXE
         shell: pwsh
         run: |
           Add-Type -AssemblyName System.Drawing
           $bmp = New-Object System.Drawing.Bitmap(64, 64)
           $g = [System.Drawing.Graphics]::FromImage($bmp)
           $g.SmoothingMode = 'AntiAlias'
-          $g.Clear([System.Drawing.Color]::FromArgb(16, 185, 129))
-          $g.FillRectangle([System.Drawing.Brushes]::White, 14, 16, 36, 24)
-          $g.FillRectangle([System.Drawing.Brushes]::White, 24, 44, 16, 6)
+          $g.Clear([System.Drawing.Color]::FromArgb(13, 148, 136))
+          $g.FillRectangle([System.Drawing.Brushes]::White, 14, 18, 36, 24)
+          $g.FillRectangle([System.Drawing.Brushes]::White, 26, 44, 12, 6)
           $ico = [System.Drawing.Icon]::FromHandle($bmp.GetHicon())
-          $fs = [System.IO.File]::OpenWrite("client.ico")
+          $fs = [System.IO.File]::OpenWrite("app.ico")
           $ico.Save($fs); $fs.Close()
-          (Get-Content SchoolClient.csproj).Replace('</PropertyGroup>', '<ApplicationIcon>client.ico</ApplicationIcon></PropertyGroup>') | Set-Content SchoolClient.csproj
+          (Get-Content SchoolClient.csproj).Replace('</PropertyGroup>', '<ApplicationIcon>app.ico</ApplicationIcon></PropertyGroup>') | Set-Content SchoolClient.csproj
           dotnet publish SchoolClient.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
-          Copy-Item client.ico publish\client.ico
-      - name: Create Client Setup Installer
+          Copy-Item app.ico publish\app.ico
+          $gh = "github." + "com"
+          Invoke-WebRequest -Uri "https://$gh/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip" -OutFile ffmpeg.zip
+          Expand-Archive ffmpeg.zip -DestinationPath ff_tmp
+          Copy-Item "ff_tmp\*\bin\ffmpeg.exe" publish\ffmpeg.exe
+      - name: Create Setup Installer
         shell: pwsh
         run: |
           @"
           [Setup]
           AppName=SchoolClient
-          AppVersion=1.0
+          AppVersion=2.1
           DefaultDirName=C:\SchoolClient
           OutputDir=.
           OutputBaseFilename=SchoolClient_Setup
-          SetupIconFile=client.ico
+          SetupIconFile=app.ico
+          PrivilegesRequired=admin
+          CloseApplications=force
           [Files]
-          Source: "publish\SchoolClient.exe"; DestDir: "{app}"
-          Source: "publish\client.ico"; DestDir: "{app}"
+          Source: "publish\SchoolClient.exe"; DestDir: "{app}"; Flags: ignoreversion
+          Source: "publish\app.ico"; DestDir: "{app}"; Flags: ignoreversion
+          Source: "publish\ffmpeg.exe"; DestDir: "{app}"; Flags: ignoreversion
           [Icons]
-          Name: "{commondesktop}\SchoolClient - الإدارة"; Filename: "{app}\SchoolClient.exe"; IconFilename: "{app}\client.ico"
+          Name: "{commondesktop}\البث المدرسي - الإدارة"; Filename: "{app}\SchoolClient.exe"; IconFilename: "{app}\app.ico"
           [Run]
-          Filename: "{app}\SchoolClient.exe"; Flags: nowait postinstall skipifsilent
+          Filename: "{app}\SchoolClient.exe"; Flags: nowait postinstall skipifsilent shellexec
           "@ | Out-File -Encoding UTF8 setup.iss
           iscc setup.iss
       - uses: actions/upload-artifact@v4
         with:
-          name: SchoolClient-App
+          name: SchoolClient-Desktop
           path: |
             publish/SchoolClient.exe
             SchoolClient_Setup.exe
