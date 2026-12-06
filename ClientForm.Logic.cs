@@ -12,6 +12,28 @@ namespace SchoolClientApp
 {
     public partial class ClientForm : Form
     {
+        private void OpenLiveStudio(bool startAsAudioOnly)
+        {
+            string target = cmbTarget.SelectedIndex <= 0 ? "all" : cmbTarget.SelectedItem.ToString().Split('-')[0].Trim();
+            string senderName = $"{user.full_name} ({user.role})";
+
+            using var studio = new LiveStudioDialog(serverIp, senderName, startAsAudioOnly, async (isLive, audioOnly) =>
+            {
+                string mode = isLive ? "live" : "idle";
+                string content = isLive ? (audioOnly ? $"http://{serverIp}:8090/live_stream#radio" : $"http://{serverIp}:8090/live_stream") : "";
+                string title = isLive ? (audioOnly ? $"إذاعة حية — {senderName}" : $"بث مباشر — {senderName}") : senderName;
+
+                try
+                {
+                    string url = $"http://{serverIp}:8090/api/command?target={target}&mode={mode}&text={Uri.EscapeDataString(content)}&sender={Uri.EscapeDataString(title)}";
+                    await ClientApi.Http.PostAsync(url, new StringContent(""));
+                    await RefreshRooms();
+                }
+                catch { }
+            });
+            studio.ShowDialog();
+        }
+
         private void UpdateModeUI()
         {
             int idx = cmbMode.SelectedIndex;
@@ -35,6 +57,12 @@ namespace SchoolClientApp
 
         private async Task SendCmd()
         {
+            if (WebcamStreamer.IsStreaming)
+            {
+                WebcamStreamer.StopPreview();
+                WebcamStreamer.StopLive();
+            }
+
             string mode = cmbMode.SelectedIndex switch { 0 => "live", 1 => "media", 2 => "text", _ => "idle" };
             string target = cmbTarget.SelectedIndex <= 0 ? "all" : cmbTarget.SelectedItem.ToString().Split('-')[0].Trim();
             string text = mode == "live" ? txtUrl.Text.Trim() : (mode == "text" ? txtMsg.Text.Trim() : "");
