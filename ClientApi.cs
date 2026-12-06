@@ -63,8 +63,8 @@ namespace SchoolClientApp
                 {
                     try
                     {
-                        using var c = new HttpClient { Timeout = TimeSpan.FromMilliseconds(600) };
-                        string res = await c.GetStringAsync($"http://{testIp}/hello");
+                        using var c = new HttpClient { Timeout = TimeSpan.FromMilliseconds(700) };
+                        string res = await c.GetStringAsync($"http://{testIp}:8090/hello");
                         if (res.StartsWith("SCHOOL_SERVER_OK")) found = testIp;
                     }
                     catch { }
@@ -77,7 +77,7 @@ namespace SchoolClientApp
 
         public static async Task<UserInfo> LoginAsync(string ip, string user, string pass)
         {
-            string url = $"http://{ip}/api/login?u={Uri.EscapeDataString(user)}&p={Uri.EscapeDataString(pass)}";
+            string url = $"http://{ip}:8090/api/login?u={Uri.EscapeDataString(user)}&p={Uri.EscapeDataString(pass)}";
             var resp = await http.GetAsync(url);
             if (!resp.IsSuccessStatusCode) return null;
             string json = await resp.Content.ReadAsStringAsync();
@@ -88,7 +88,7 @@ namespace SchoolClientApp
 
         public static async Task<List<RoomItem>> GetRoomsAsync()
         {
-            string json = await http.GetStringAsync($"http://{ServerIP}/api/rooms");
+            string json = await http.GetStringAsync($"http://{ServerIP}:8090/api/rooms");
             return JsonSerializer.Deserialize<List<RoomItem>>(json) ?? new();
         }
 
@@ -96,7 +96,7 @@ namespace SchoolClientApp
         {
             string senderLabel = $"{CurrentUser.role}: {CurrentUser.full_name}";
             string ext = (mode == "media" && File.Exists(filePath)) ? Path.GetExtension(filePath) : "";
-            string url = $"http://{ServerIP}/api/command?target={target}&mode={mode}&text={Uri.EscapeDataString(text)}&sender={Uri.EscapeDataString(senderLabel)}&ext={Uri.EscapeDataString(ext)}";
+            string url = $"http://{ServerIP}:8090/api/command?target={target}&mode={mode}&text={Uri.EscapeDataString(text)}&sender={Uri.EscapeDataString(senderLabel)}&ext={Uri.EscapeDataString(ext)}";
 
             HttpContent body = (mode == "media" && File.Exists(filePath))
                 ? new ByteArrayContent(await File.ReadAllBytesAsync(filePath))
