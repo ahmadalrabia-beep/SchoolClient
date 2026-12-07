@@ -52,6 +52,7 @@ namespace SchoolClientApp
                 2 => "نص الإعلان:",
                 _ => ""
             };
+            if (idx == 0) { txtUrl.Clear(); txtUrl.Focus(); }
             if (idx == 2) txtMsg.Focus();
         }
 
@@ -81,6 +82,7 @@ namespace SchoolClientApp
                 {
                     await RefreshRooms();
                     if (mode == "text") txtMsg.Clear();
+                    if (mode == "live") txtUrl.Clear();
                 }
             }
             catch
@@ -100,6 +102,10 @@ namespace SchoolClientApp
             {
                 string json = await ClientApi.Http.GetStringAsync($"http://{serverIp}:8090/api/rooms");
                 var list = JsonSerializer.Deserialize<List<RoomInfo>>(json) ?? new();
+
+                lblConnStatus.Text = $"● متصل بالسيرفر ({serverIp})";
+                lblConnStatus.ForeColor = ClientUI.Emerald;
+
                 long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                 int onCnt = list.Count(r => (now - r.last_seen) < 35);
                 lblTotal.Text = list.Count.ToString();
@@ -117,7 +123,15 @@ namespace SchoolClientApp
                 foreach (var r in list)
                 {
                     bool on = (now - r.last_seen) < 35;
-                    string modeAr = r.mode switch { "text" => "📢 إعلان نصي وصوتي", "media" => "🖼 عرض صورة / ملف", "live" => "📺 بث مباشر / فيديو", _ => "🕒 وضع الساعة (انتظار)" };
+                    string modeAr = r.mode switch
+                    {
+                        "emergency" => "🚨 تنبيه طوارئ عاجل",
+                        "error" => "⚠ تعذر تشغيل الرابط (عاد للساعة)",
+                        "text" => "📢 إعلان نصي وصوتي",
+                        "media" => "🖼 عرض صورة / ملف",
+                        "live" => "📺 بث مباشر / فيديو",
+                        _ => "🕒 وضع الساعة (انتظار)"
+                    };
                     var lvi = new ListViewItem(r.id.ToString());
                     lvi.SubItems.Add(r.name);
                     lvi.SubItems.Add(on ? "● متصل الآن" : "○ غير متصل");
@@ -128,7 +142,11 @@ namespace SchoolClientApp
                 }
                 lvRooms.EndUpdate();
             }
-            catch { }
+            catch
+            {
+                lblConnStatus.Text = $"⚠ انقطع الاتصال بالسيرفر ({serverIp}) — جاري إعادة المحاولة...";
+                lblConnStatus.ForeColor = Color.FromArgb(220, 38, 38);
+            }
         }
     }
 }
