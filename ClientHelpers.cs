@@ -1,13 +1,10 @@
 using System;
-using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
-using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Net.Sockets;
 using System.Text;
-using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -18,6 +15,7 @@ namespace SchoolClientApp
         public int id { get; set; }
         public string name { get; set; } = "";
         public string device_ip { get; set; } = "";
+        public string mac_address { get; set; } = "";
         public string mode { get; set; } = "idle";
         public string sender { get; set; } = "";
         public long last_seen { get; set; }
@@ -73,7 +71,7 @@ namespace SchoolClientApp
 
     public static class ClientApi
     {
-        public static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
+        public static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(90) };
 
         public static Task<string> DiscoverServerAsync()
         {
