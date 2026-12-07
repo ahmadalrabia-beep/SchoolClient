@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Net.Http;
 using System.Windows.Forms;
 
 namespace SchoolClientApp
@@ -9,26 +10,44 @@ namespace SchoolClientApp
         private string serverIp; private UserInfo user; private string selectedFile = "";
         private ListView lvRooms; private TextBox txtUrl, txtMsg;
         private ComboBox cmbTarget, cmbMode, cmbVoice, cmbDur;
-        private Label lblFile, lblDynamic, lblVoice, lblTotal, lblOn, lblOff;
+        private Label lblFile, lblDynamic, lblVoice, lblTotal, lblOn, lblOff, lblConnStatus;
         private Panel livePanel, durPanel, holder; private FlowLayoutPanel filePanel;
         private TableLayoutPanel grid; private Button btnSend;
 
         public ClientForm(string ip, UserInfo u)
         {
             serverIp = ip; user = u;
-            Text = $"البث المدرسي الذكي — {user.full_name} ({user.role}) [v2.1]";
+            Text = $"البث المدرسي الذكي — {user.full_name} ({user.role}) [v2.5]";
             Size = new Size(1160, 740); StartPosition = FormStartPosition.CenterScreen;
             RightToLeft = RightToLeft.Yes; RightToLeftLayout = true; Font = new Font("Segoe UI", 10f); BackColor = ClientUI.SlateBg;
 
-            var sideBar = new Panel { Dock = DockStyle.Left, Width = 235, BackColor = ClientUI.DarkTeal, Padding = new Padding(14, 20, 14, 20) };
-            var lblBrand = new Label { Text = "البث المدرسي الذكي\nثانوية دار الحكمة", Dock = DockStyle.Top, Height = 65, ForeColor = Color.White, Font = new Font("Segoe UI", 13f, FontStyle.Bold), TextAlign = ContentAlignment.MiddleCenter };
+            var sideBar = new Panel { Dock = DockStyle.Left, Width = 235, BackColor = ClientUI.DarkTeal, Padding = new Padding(14, 18, 14, 18) };
+            var lblBrand = new Label { Text = "البث المدرسي الذكي\nثانوية دار الحكمة", Dock = DockStyle.Top, Height = 62, ForeColor = Color.White, Font = new Font("Segoe UI", 13f, FontStyle.Bold), TextAlign = ContentAlignment.MiddleCenter };
+
+            var btnEmergency = MakeSideBtn("🚨  تنبيه طوارئ عاجل", Color.FromArgb(185, 28, 28));
+            btnEmergency.Click += async (s, e) =>
+            {
+                if (MessageBox.Show("هل تريد إرسال تنبيه طوارئ فوري لجميع الفصول الآن؟", "تأكيد الطوارئ", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
+                {
+                    try
+                    {
+                        string senderName = $"🚨 طوارئ ({user.full_name})";
+                        await ClientApi.Http.PostAsync($"http://{serverIp}:8090/api/command?target=all&mode=emergency&sender={Uri.EscapeDataString(senderName)}", new StringContent(""));
+                        await RefreshRooms();
+                    }
+                    catch { MessageBox.Show("تعذر إرسال تنبيه الطوارئ!"); }
+                }
+            };
+
             var btnCamLive = MakeSideBtn("🎥  استوديو البث المباشر", Color.FromArgb(220, 38, 38)); btnCamLive.Click += (s, e) => OpenLiveStudio(false);
             var btnMicLive = MakeSideBtn("🎙  إذاعة صوتية حية", Color.FromArgb(217, 119, 6)); btnMicLive.Click += (s, e) => OpenLiveStudio(true);
-            var lblVer = new Label { Text = "الإصدار v2.1\nبوابة الإدارة والوكلاء", Dock = DockStyle.Bottom, Height = 45, ForeColor = Color.LightGray, Font = new Font("Segoe UI", 9f), TextAlign = ContentAlignment.MiddleCenter };
-            sideBar.Controls.AddRange(new Control[] { lblVer, btnMicLive, btnCamLive, lblBrand });
+            var lblVer = new Label { Text = "الإصدار v2.5\nبوابة الإدارة والوكلاء", Dock = DockStyle.Bottom, Height = 45, ForeColor = Color.LightGray, Font = new Font("Segoe UI", 9f), TextAlign = ContentAlignment.MiddleCenter };
+            sideBar.Controls.AddRange(new Control[] { lblVer, btnMicLive, btnCamLive, btnEmergency, lblBrand });
 
             var topBar = new Panel { Dock = DockStyle.Top, Height = 58, BackColor = Color.White, Padding = new Padding(20, 10, 20, 10) };
-            topBar.Controls.Add(new Label { Text = $"👤 {user.full_name} ({user.role})   |   السيرفر المركزي: {serverIp}", Dock = DockStyle.Fill, ForeColor = ClientUI.DarkTeal, Font = new Font("Segoe UI", 11f, FontStyle.Bold), TextAlign = ContentAlignment.MiddleLeft });
+            var lblUser = new Label { Text = $"👤 {user.full_name} ({user.role})", Dock = DockStyle.Left, Width = 340, ForeColor = ClientUI.DarkTeal, Font = new Font("Segoe UI", 11f, FontStyle.Bold), TextAlign = ContentAlignment.MiddleLeft };
+            lblConnStatus = new Label { Text = $"● متصل بالسيرفر ({serverIp})", Dock = DockStyle.Right, Width = 420, ForeColor = ClientUI.Emerald, Font = new Font("Segoe UI", 10.5f, FontStyle.Bold), TextAlign = ContentAlignment.MiddleRight };
+            topBar.Controls.Add(lblConnStatus); topBar.Controls.Add(lblUser);
 
             var mainBox = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 3, ColumnCount = 1, Padding = new Padding(18, 14, 18, 14) };
             mainBox.RowStyles.Add(new RowStyle(SizeType.Absolute, 88f)); mainBox.RowStyles.Add(new RowStyle(SizeType.Absolute, 185f)); mainBox.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
