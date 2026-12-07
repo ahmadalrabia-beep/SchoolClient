@@ -117,10 +117,11 @@ namespace SchoolClientApp
                 foreach (var r in list)
                 {
                     bool on = (now - r.last_seen) < 35;
+                    string modeAr = r.mode switch { "text" => "📢 إعلان نصي وصوتي", "media" => "🖼 عرض صورة / ملف", "live" => "📺 بث مباشر / فيديو", _ => "🕒 وضع الساعة (انتظار)" };
                     var lvi = new ListViewItem(r.id.ToString());
                     lvi.SubItems.Add(r.name);
                     lvi.SubItems.Add(on ? "● متصل الآن" : "○ غير متصل");
-                    lvi.SubItems.Add(r.mode);
+                    lvi.SubItems.Add(modeAr);
                     lvi.SubItems.Add(r.sender);
                     lvi.ForeColor = on ? ClientUI.Emerald : Color.FromArgb(185, 28, 28);
                     lvRooms.Items.Add(lvi);
