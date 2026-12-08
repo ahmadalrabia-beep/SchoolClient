@@ -100,7 +100,8 @@ namespace SchoolClientApp
         {
             try
             {
-                string json = await ClientApi.Http.GetStringAsync($"http://{serverIp}:8090/api/rooms");
+                string q = ClientApi.GetDeviceQuery($"{user.full_name} ({user.role})");
+                string json = await ClientApi.Http.GetStringAsync($"http://{serverIp}:8090/api/rooms?{q}");
                 var list = JsonSerializer.Deserialize<List<RoomInfo>>(json) ?? new();
 
                 lblConnStatus.Text = $"● متصل بالسيرفر ({serverIp})";
