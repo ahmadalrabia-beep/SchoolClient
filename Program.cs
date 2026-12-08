@@ -17,7 +17,7 @@ namespace SchoolClientApp
         public ClientForm(string ip, UserInfo u)
         {
             serverIp = ip; user = u;
-            Text = $"البث المدرسي الذكي — {user.full_name} ({user.role}) [v2.6]";
+            Text = $"البث المدرسي الذكي — {user.full_name} ({user.role}) [v2.7]";
             Size = new Size(1160, 740); StartPosition = FormStartPosition.CenterScreen;
             RightToLeft = RightToLeft.Yes; RightToLeftLayout = true; Font = new Font("Segoe UI", 10f); BackColor = ClientUI.SlateBg;
 
@@ -41,7 +41,7 @@ namespace SchoolClientApp
 
             var btnCamLive = MakeSideBtn("🎥  استوديو البث المباشر", Color.FromArgb(220, 38, 38)); btnCamLive.Click += (s, e) => OpenLiveStudio(false);
             var btnMicLive = MakeSideBtn("🎙  إذاعة صوتية حية", Color.FromArgb(217, 119, 6)); btnMicLive.Click += (s, e) => OpenLiveStudio(true);
-            var lblVer = new Label { Text = "الإصدار v2.5\nبوابة الإدارة والوكلاء", Dock = DockStyle.Bottom, Height = 45, ForeColor = Color.LightGray, Font = new Font("Segoe UI", 9f), TextAlign = ContentAlignment.MiddleCenter };
+            var lblVer = new Label { Text = "الإصدار v2.7\nبوابة الإدارة والوكلاء", Dock = DockStyle.Bottom, Height = 45, ForeColor = Color.LightGray, Font = new Font("Segoe UI", 9f), TextAlign = ContentAlignment.MiddleCenter };
             sideBar.Controls.AddRange(new Control[] { lblVer, btnMicLive, btnCamLive, btnEmergency, lblBrand });
 
             var topBar = new Panel { Dock = DockStyle.Top, Height = 58, BackColor = Color.White, Padding = new Padding(20, 10, 20, 10) };
@@ -61,7 +61,11 @@ namespace SchoolClientApp
 
             BuildSendCard(mainBox); BuildRoomsList(mainBox);
             Controls.Add(mainBox); Controls.Add(topBar); Controls.Add(sideBar);
-            FormClosing += (s, e) => { MicMonitor.Stop(); WebcamStreamer.StopPreview(); WebcamStreamer.StopLive(); };
+            FormClosing += (s, e) =>
+            {
+                MicMonitor.Stop(); WebcamStreamer.StopPreview(); WebcamStreamer.StopLive();
+                try { string mac = Uri.EscapeDataString(ClientApi.GetMacAddress()); ClientApi.Http.GetAsync($"http://{serverIp}:8090/api/logout?mac={mac}").Wait(800); } catch { }
+            };
             _ = RefreshRooms();
             var timer = new System.Windows.Forms.Timer { Interval = 3000 }; timer.Tick += async (s, e) => await RefreshRooms(); timer.Start();
         }
