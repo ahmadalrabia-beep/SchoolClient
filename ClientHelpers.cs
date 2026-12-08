@@ -1,8 +1,10 @@
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
+using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Text;
 using System.Threading.Tasks;
@@ -72,6 +74,31 @@ namespace SchoolClientApp
     public static class ClientApi
     {
         public static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(90) };
+
+        public static string GetMacAddress()
+        {
+            try
+            {
+                var nic = NetworkInterface.GetAllNetworkInterfaces()
+                    .FirstOrDefault(n => n.OperationalStatus == OperationalStatus.Up && n.NetworkInterfaceType != NetworkInterfaceType.Loopback && n.GetPhysicalAddress().GetAddressBytes().Length == 6);
+                if (nic != null)
+                {
+                    var bytes = nic.GetPhysicalAddress().GetAddressBytes();
+                    return string.Join(":", bytes.Select(b => b.ToString("X2")));
+                }
+            }
+            catch { }
+            return "";
+        }
+
+        public static string GetDeviceQuery(string userTitle)
+        {
+            string mac = Uri.EscapeDataString(GetMacAddress());
+            string dev = Uri.EscapeDataString(Environment.MachineName);
+            string type = Uri.EscapeDataString("💻 حاسب مكتبي");
+            string who = Uri.EscapeDataString(userTitle);
+            return $"who={who}&mac={mac}&dev={dev}&type={type}";
+        }
 
         public static Task<string> DiscoverServerAsync()
         {
