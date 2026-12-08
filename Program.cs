@@ -17,7 +17,7 @@ namespace SchoolClientApp
         public ClientForm(string ip, UserInfo u)
         {
             serverIp = ip; user = u;
-            Text = $"البث المدرسي الذكي — {user.full_name} ({user.role}) [v2.5]";
+            Text = $"البث المدرسي الذكي — {user.full_name} ({user.role}) [v2.6]";
             Size = new Size(1160, 740); StartPosition = FormStartPosition.CenterScreen;
             RightToLeft = RightToLeft.Yes; RightToLeftLayout = true; Font = new Font("Segoe UI", 10f); BackColor = ClientUI.SlateBg;
 
