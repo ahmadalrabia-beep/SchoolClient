@@ -13,11 +13,12 @@ namespace SchoolClientApp
         private Label lblFile, lblDynamic, lblVoice, lblTotal, lblOn, lblOff, lblConnStatus;
         private Panel livePanel, durPanel, holder; private FlowLayoutPanel filePanel;
         private TableLayoutPanel grid; private Button btnSend;
+        public bool IsLoggingOut { get; private set; } = false;
 
         public ClientForm(string ip, UserInfo u)
         {
             serverIp = ip; user = u;
-            Text = $"البث المدرسي الذكي — {user.full_name} ({user.role}) [v2.7]";
+            Text = $"البث المدرسي الذكي — {user.full_name} ({user.role}) [v2.8]";
             Size = new Size(1160, 740); StartPosition = FormStartPosition.CenterScreen;
             RightToLeft = RightToLeft.Yes; RightToLeftLayout = true; Font = new Font("Segoe UI", 10f); BackColor = ClientUI.SlateBg;
 
@@ -41,13 +42,27 @@ namespace SchoolClientApp
 
             var btnCamLive = MakeSideBtn("🎥  استوديو البث المباشر", Color.FromArgb(220, 38, 38)); btnCamLive.Click += (s, e) => OpenLiveStudio(false);
             var btnMicLive = MakeSideBtn("🎙  إذاعة صوتية حية", Color.FromArgb(217, 119, 6)); btnMicLive.Click += (s, e) => OpenLiveStudio(true);
-            var lblVer = new Label { Text = "الإصدار v2.7\nبوابة الإدارة والوكلاء", Dock = DockStyle.Bottom, Height = 45, ForeColor = Color.LightGray, Font = new Font("Segoe UI", 9f), TextAlign = ContentAlignment.MiddleCenter };
+            var lblVer = new Label { Text = "الإصدار v2.8\nبوابة الإدارة والوكلاء", Dock = DockStyle.Bottom, Height = 45, ForeColor = Color.LightGray, Font = new Font("Segoe UI", 9f), TextAlign = ContentAlignment.MiddleCenter };
             sideBar.Controls.AddRange(new Control[] { lblVer, btnMicLive, btnCamLive, btnEmergency, lblBrand });
 
             var topBar = new Panel { Dock = DockStyle.Top, Height = 58, BackColor = Color.White, Padding = new Padding(20, 10, 20, 10) };
-            var lblUser = new Label { Text = $"👤 {user.full_name} ({user.role})", Dock = DockStyle.Left, Width = 340, ForeColor = ClientUI.DarkTeal, Font = new Font("Segoe UI", 11f, FontStyle.Bold), TextAlign = ContentAlignment.MiddleLeft };
-            lblConnStatus = new Label { Text = $"● متصل بالسيرفر ({serverIp})", Dock = DockStyle.Right, Width = 420, ForeColor = ClientUI.Emerald, Font = new Font("Segoe UI", 10.5f, FontStyle.Bold), TextAlign = ContentAlignment.MiddleRight };
-            topBar.Controls.Add(lblConnStatus); topBar.Controls.Add(lblUser);
+            var lblUser = new Label { Text = $"👤 {user.full_name} ({user.role})", Dock = DockStyle.Left, Width = 310, ForeColor = ClientUI.DarkTeal, Font = new Font("Segoe UI", 11f, FontStyle.Bold), TextAlign = ContentAlignment.MiddleLeft };
+
+            var btnLogout = ClientUI.MakeBtn("🔄 تسجيل الخروج / تبديل الحساب", Color.FromArgb(185, 28, 28), new Size(215, 34));
+            btnLogout.Dock = DockStyle.Right;
+            btnLogout.Click += (s, e) =>
+            {
+                if (MessageBox.Show("هل تريد تسجيل الخروج والعودة لشاشة الدخول بحساب آخر؟", "تبديل الحساب", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+                {
+                    IsLoggingOut = true;
+                    Close();
+                }
+            };
+
+            lblConnStatus = new Label { Text = $"● متصل بالسيرفر ({serverIp})", Dock = DockStyle.Fill, ForeColor = ClientUI.Emerald, Font = new Font("Segoe UI", 10.5f, FontStyle.Bold), TextAlign = ContentAlignment.MiddleCenter };
+            topBar.Controls.Add(lblConnStatus);
+            topBar.Controls.Add(btnLogout);
+            topBar.Controls.Add(lblUser);
 
             var mainBox = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 3, ColumnCount = 1, Padding = new Padding(18, 14, 18, 14) };
             mainBox.RowStyles.Add(new RowStyle(SizeType.Absolute, 88f)); mainBox.RowStyles.Add(new RowStyle(SizeType.Absolute, 185f)); mainBox.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
@@ -84,8 +99,16 @@ namespace SchoolClientApp
         static void Main()
         {
             ApplicationConfiguration.Initialize();
-            using var login = new LoginForm();
-            if (login.ShowDialog() == DialogResult.OK) Application.Run(new ClientForm(login.ServerIp, login.CurrentUser));
+            while (true)
+            {
+                using var login = new LoginForm();
+                if (login.ShowDialog() != DialogResult.OK) break;
+
+                using var client = new ClientForm(login.ServerIp, login.CurrentUser);
+                Application.Run(client);
+
+                if (!client.IsLoggingOut) break;
+            }
         }
     }
 }
