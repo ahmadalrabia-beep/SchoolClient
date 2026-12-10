@@ -121,65 +121,38 @@ namespace SchoolClientApp
             }
         }
 
-        private async void OpenProjectorsDialog()
+                private async Task SendSelectedProjectorsCmd(string cmd)
         {
-            using var dlg = new Form
+            var ips = lvRooms.CheckedItems.Cast<ListViewItem>()
+                .Select(i => i.Tag?.ToString() ?? "")
+                .Where(x => !string.IsNullOrEmpty(x)).ToList();
+
+            if (ips.Count == 0)
+                ips = lvRooms.SelectedItems.Cast<ListViewItem>()
+                    .Select(i => i.Tag?.ToString() ?? "")
+                    .Where(x => !string.IsNullOrEmpty(x)).ToList();
+
+            if (ips.Count == 0)
             {
-                Text = "📽 التحكم بالبروجكترات ومعرفة حالتها",
-                Size = new Size(680, 420),
-                StartPosition = FormStartPosition.CenterParent,
-                RightToLeft = RightToLeft.Yes,
-                RightToLeftLayout = true,
-                Font = new Font("Segoe UI", 9.5f),
-                BackColor = Color.FromArgb(241, 245, 249)
-            };
-
-            var lvProj = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, GridLines = true, BackColor = Color.White };
-            lvProj.Columns.Add("اسم البروجكتر / الفصل", 210);
-            lvProj.Columns.Add("عنوان IP", 130);
-            lvProj.Columns.Add("الحالة الحالية", 280);
-
-            var pnlBtns = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 52, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(8) };
-            var btnOnAll = ClientUI.MakeBtn("🟢 تشغيل الكل", ClientUI.Emerald, new Size(125, 34));
-            var btnOffAll = ClientUI.MakeBtn("🔴 إيقاف الكل", Color.FromArgb(220, 38, 38), new Size(125, 34));
-            var btnOnSel = ClientUI.MakeBtn("▶ تشغيل المحدد", ClientUI.DarkTeal, new Size(135, 34));
-            var btnOffSel = ClientUI.MakeBtn("⏹ إيقاف المحدد", Color.FromArgb(180, 83, 9), new Size(135, 34));
-
-            async Task LoadProjs()
-            {
-                try
-                {
-                    string json = await ClientApi.Http.GetStringAsync($"http://{serverIp}:8090/api/projectors");
-                    using var doc = JsonDocument.Parse(json);
-                    lvProj.Items.Clear();
-                    foreach (var el in doc.RootElement.EnumerateArray())
-                    {
-                        var item = new ListViewItem(el.GetProperty("name").GetString() ?? "") { Tag = el.GetProperty("ip_address").GetString() ?? "" };
-                        item.SubItems.Add(el.GetProperty("ip_address").GetString() ?? "");
-                        item.SubItems.Add(el.GetProperty("status_text").GetString() ?? "");
-                        lvProj.Items.Add(item);
-                    }
-                }
-                catch { }
+                MessageBox.Show("يرجى وضع علامة صح (✔) أمام الفصل المربوط ببروجكتر أولاً.");
+                return;
             }
 
-            async Task SendProjCmd(string ip, string cmd)
+            foreach (var ip in ips)
+                await SendProjectorCmd(ip, cmd, false);
+
+            await Task.Delay(1200);
+            await RefreshRooms();
+        }
+
+        private async Task SendProjectorCmd(string ip, string cmd, bool refreshAfter = true)
+        {
+            try { await ClientApi.Http.PostAsync($"http://{serverIp}:8090/api/projector_cmd?ip={ip}&cmd={Uri.EscapeDataString(cmd)}", new StringContent("")); } catch { }
+            if (refreshAfter)
             {
-                try { await ClientApi.Http.PostAsync($"http://{serverIp}:8090/api/projector_cmd?ip={ip}&cmd={Uri.EscapeDataString(cmd)}", new StringContent("")); } catch { }
                 await Task.Delay(1200);
-                await LoadProjs();
+                await RefreshRooms();
             }
-
-            btnOnAll.Click += async (s, e) => await SendProjCmd("all", "PWR ON");
-            btnOffAll.Click += async (s, e) => await SendProjCmd("all", "PWR OFF");
-            btnOnSel.Click += async (s, e) => { if (lvProj.SelectedItems.Count > 0) await SendProjCmd(lvProj.SelectedItems[0].Tag?.ToString() ?? "", "PWR ON"); };
-            btnOffSel.Click += async (s, e) => { if (lvProj.SelectedItems.Count > 0) await SendProjCmd(lvProj.SelectedItems[0].Tag?.ToString() ?? "", "PWR OFF"); };
-
-            pnlBtns.Controls.AddRange(new Control[] { btnOnAll, btnOffAll, btnOnSel, btnOffSel });
-            dlg.Controls.Add(lvProj);
-            dlg.Controls.Add(pnlBtns);
-            await LoadProjs();
-            dlg.ShowDialog();
         }
 
         private async Task RefreshRooms()
@@ -187,43 +160,58 @@ namespace SchoolClientApp
             try
             {
                 string q = ClientApi.GetDeviceQuery($"{user.full_name} ({user.role})");
-                string json = await ClientApi.Http.GetStringAsync($"http://{serverIp}:8090/api/rooms?{q}");
-                var list = JsonSerializer.Deserialize<List<RoomInfo>>(json) ?? new();
+                _ = ClientApi.Http.GetStringAsync($"http://{serverIp}:8090/api/rooms?{q}");
+
+                string json = await ClientApi.Http.GetStringAsync($"http://{serverIp}:8090/api/unified_rooms");
+                using var doc = JsonDocument.Parse(json);
+                var items = doc.RootElement.EnumerateArray().ToList();
 
                 lblConnStatus.Text = $"● متصل بالسيرفر ({serverIp})";
                 lblConnStatus.ForeColor = ClientUI.Emerald;
 
-                long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-                int onCnt = list.Count(r => (now - r.last_seen) < 35);
-                lblTotal.Text = list.Count.ToString();
+                int onCnt = items.Count(el => el.GetProperty("box_online").GetBoolean());
+                lblTotal.Text = items.Count.ToString();
                 lblOn.Text = onCnt.ToString();
-                lblOff.Text = (list.Count - onCnt).ToString();
+                lblOff.Text = (items.Count - onCnt).ToString();
 
                 int sel = cmbTarget.SelectedIndex;
                 cmbTarget.Items.Clear();
-                cmbTarget.Items.Add("جميع الشاشات (" + list.Count + ")");
-                foreach (var r in list) cmbTarget.Items.Add(r.id + " - " + r.name);
+                cmbTarget.Items.Add("جميع الشاشات (" + items.Count + ")");
+                foreach (var el in items)
+                    cmbTarget.Items.Add(el.GetProperty("id").GetInt32() + " - " + el.GetProperty("name").GetString());
                 cmbTarget.SelectedIndex = (sel >= 0 && sel < cmbTarget.Items.Count) ? sel : 0;
 
+                var checkedRooms = lvRooms.CheckedItems.Cast<ListViewItem>().Select(i => i.Text).ToHashSet();
                 lvRooms.BeginUpdate();
                 lvRooms.Items.Clear();
-                foreach (var r in list)
+                foreach (var el in items)
                 {
-                    bool on = (now - r.last_seen) < 35;
-                    string modeAr = r.mode switch
+                    int id = el.GetProperty("id").GetInt32();
+                    bool on = el.GetProperty("box_online").GetBoolean();
+                    string mode = el.GetProperty("mode").GetString() ?? "idle";
+                    string projIp = el.GetProperty("proj_ip").GetString() ?? "";
+
+                    string modeAr = mode switch
                     {
                         "emergency" => "🚨 تنبيه طوارئ عاجل",
-                        "error" => "⚠ تعذر تشغيل الرابط (عاد للساعة)",
+                        "error" => "⚠ تعذر تشغيل الرابط",
                         "text" => "📢 إعلان نصي / تنبيه",
-                        "media" => "🖼 عرض صورة / ملف",
+                        "media" => "🖼 عرض صورة / ألبوم",
                         "live" => "📺 بث مباشر / فيديو",
                         _ => "🕒 وضع الساعة (انتظار)"
                     };
-                    var lvi = new ListViewItem(r.id.ToString());
-                    lvi.SubItems.Add(r.name);
+
+                    var lvi = new ListViewItem(id.ToString())
+                    {
+                        Tag = projIp,
+                        Checked = checkedRooms.Contains(id.ToString())
+                    };
+                    lvi.SubItems.Add(el.GetProperty("name").GetString() ?? "");
                     lvi.SubItems.Add(on ? "● متصل الآن" : "○ غير متصل");
+                    lvi.SubItems.Add(el.GetProperty("proj_status").GetString() ?? "⚪ غير مربوط");
+                    lvi.SubItems.Add(el.GetProperty("cam_status").GetString() ?? "⚪ غير مربوطة");
                     lvi.SubItems.Add(modeAr);
-                    lvi.SubItems.Add(r.sender);
+                    lvi.SubItems.Add(el.GetProperty("sender").GetString() ?? "");
                     lvi.ForeColor = on ? ClientUI.Emerald : Color.FromArgb(185, 28, 28);
                     lvRooms.Items.Add(lvi);
                 }
