@@ -20,12 +20,8 @@ namespace SchoolClientApp
             grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 85f)); grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 28f));
             for (int i = 0; i < 3; i++) grid.RowStyles.Add(new RowStyle(SizeType.Percent, 33.3f));
 
-            var topBar = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, WrapContents = false };
-            var lblSec = new Label { Text = "مركز البث وإرسال التنبيهات للفصول (اضغط Enter للإرسال الفوري)", AutoSize = true, ForeColor = ClientUI.DarkTeal, Font = new Font("Segoe UI", 10.5f, FontStyle.Bold), Margin = new Padding(0, 5, 15, 0) };
-            var btnProj = ClientUI.MakeBtn("📽 التحكم بالبروجكترات وحالتها", Color.FromArgb(30, 58, 138), new Size(210, 28));
-            btnProj.Click += (s, e) => OpenProjectorsDialog();
-            topBar.Controls.AddRange(new Control[] { lblSec, btnProj });
-            grid.Controls.Add(topBar, 0, 0); grid.SetColumnSpan(topBar, 6);
+            var lblSec = new Label { Text = "مركز البث وإرسال التنبيهات للفصول (اضغط Enter للإرسال الفوري)", AutoSize = true, ForeColor = ClientUI.DarkTeal, Font = new Font("Segoe UI", 10.5f, FontStyle.Bold) };
+            grid.Controls.Add(lblSec, 0, 0); grid.SetColumnSpan(lblSec, 6);
 
             grid.Controls.Add(MakeLbl("الشاشة المستهدفة:"), 0, 1); cmbTarget = new ComboBox { Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList }; grid.Controls.Add(cmbTarget, 1, 1);
             grid.Controls.Add(MakeLbl("نوع العرض:"), 2, 1); cmbMode = new ComboBox { Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDownList };
@@ -95,10 +91,50 @@ namespace SchoolClientApp
 
         private void BuildRoomsList(TableLayoutPanel mainBox)
         {
-            var cardList = new ModernCard { Dock = DockStyle.Fill };
-            lvRooms = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, GridLines = true, BorderStyle = BorderStyle.None, BackColor = Color.White, Font = new Font("Segoe UI", 10f), RightToLeft = RightToLeft.Yes, RightToLeftLayout = true };
-            lvRooms.Columns.Add("الرقم", 80); lvRooms.Columns.Add("اسم الفصل / الشاشة", 250); lvRooms.Columns.Add("حالة الاتصال", 160); lvRooms.Columns.Add("الوضع الحالي", 160); lvRooms.Columns.Add("آخر مرسل", 220);
-            cardList.Controls.Add(lvRooms); mainBox.Controls.Add(cardList, 0, 2);
+            var cardList = new ModernCard { Dock = DockStyle.Fill, Padding = new Padding(12, 8, 12, 8) };
+
+            var topHdr = new Panel { Dock = DockStyle.Top, Height = 36 };
+            var lblHdr = new Label { Text = "🏫  لوحة الفصول الموحدة (البوكس + البروجكتر + الكاميرا) — ضع ✔ أمام الفصل للتحكم:", Dock = DockStyle.Right, Width = 540, ForeColor = ClientUI.DarkTeal, Font = new Font("Segoe UI", 10f, FontStyle.Bold), TextAlign = ContentAlignment.MiddleLeft };
+
+            var pnlProjBtns = new FlowLayoutPanel { Dock = DockStyle.Left, Width = 470, FlowDirection = FlowDirection.LeftToRight, WrapContents = false };
+            var btnOnSel = ClientUI.MakeBtn("▶ تشغيل بروجكتر المحدد", ClientUI.Emerald, new Size(145, 30));
+            var btnOffSel = ClientUI.MakeBtn("⏹ إيقاف بروجكتر المحدد", Color.FromArgb(180, 83, 9), new Size(145, 30));
+            var btnOnAll = ClientUI.MakeBtn("🟢 تشغيل الكل", ClientUI.DarkTeal, new Size(85, 30));
+            var btnOffAll = ClientUI.MakeBtn("🔴 إيقاف الكل", Color.FromArgb(220, 38, 38), new Size(85, 30));
+
+            btnOnSel.Click += async (s, e) => await SendSelectedProjectorsCmd("PWR ON");
+            btnOffSel.Click += async (s, e) => await SendSelectedProjectorsCmd("PWR OFF");
+            btnOnAll.Click += async (s, e) => await SendProjectorCmd("all", "PWR ON");
+            btnOffAll.Click += async (s, e) => await SendProjectorCmd("all", "PWR OFF");
+
+            pnlProjBtns.Controls.AddRange(new Control[] { btnOnSel, btnOffSel, btnOnAll, btnOffAll });
+            topHdr.Controls.Add(pnlProjBtns);
+            topHdr.Controls.Add(lblHdr);
+
+            lvRooms = new ListView
+            {
+                Dock = DockStyle.Fill,
+                View = View.Details,
+                FullRowSelect = true,
+                GridLines = true,
+                CheckBoxes = true,
+                BorderStyle = BorderStyle.None,
+                BackColor = Color.White,
+                Font = new Font("Segoe UI", 9.5f),
+                RightToLeft = RightToLeft.Yes,
+                RightToLeftLayout = true
+            };
+            lvRooms.Columns.Add("الرقم", 65);
+            lvRooms.Columns.Add("الفصل / القاعة", 155);
+            lvRooms.Columns.Add("🖥 حالة البوكس", 130);
+            lvRooms.Columns.Add("📽 حالة البروجكتر", 210);
+            lvRooms.Columns.Add("📷 الكاميرا", 115);
+            lvRooms.Columns.Add("الوضع الحالي", 150);
+            lvRooms.Columns.Add("آخر مرسل", 135);
+
+            cardList.Controls.Add(lvRooms);
+            cardList.Controls.Add(topHdr);
+            mainBox.Controls.Add(cardList, 0, 2);
         }
 
         private Label MakeLbl(string txt) => new Label { Text = txt, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft };
