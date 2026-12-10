@@ -48,7 +48,8 @@ namespace SchoolClientApp
             var topBar = new Panel { Dock = DockStyle.Top, Height = 58, BackColor = Color.White, Padding = new Padding(20, 10, 20, 10) };
             var lblUser = new Label { Text = $"👤 {user.full_name} ({user.role})", Dock = DockStyle.Left, Width = 310, ForeColor = ClientUI.DarkTeal, Font = new Font("Segoe UI", 11f, FontStyle.Bold), TextAlign = ContentAlignment.MiddleLeft };
 
-            var btnLogout = ClientUI.MakeBtn("🔄 تسجيل الخروج / تبديل الحساب", Color.FromArgb(185, 28, 28), new Size(215, 34));
+                        var btnLogout = ClientUI.MakeBtn("🔄 تبديل الحساب", Color.FromArgb(185, 28, 28), new Size(165, 34));
+
             btnLogout.Dock = DockStyle.Right;
             btnLogout.Click += (s, e) =>
             {
