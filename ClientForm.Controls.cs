@@ -89,13 +89,13 @@ namespace SchoolClientApp
             cmbMode.SelectedIndex = 2; cardSend.Controls.Add(grid); mainBox.Controls.Add(cardSend, 0, 1);
         }
 
-                private void BuildRoomsList(TableLayoutPanel mainBox)
+                 private void BuildRoomsList(TableLayoutPanel mainBox)
         {
             var cardList = new ModernCard { Dock = DockStyle.Fill, Padding = new Padding(12, 8, 12, 8) };
 
-            var topHdr = new TableLayoutPanel { Dock = DockStyle.Top, Height = 38, ColumnCount = 2, RowCount = 1 };
-            topHdr.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 48f));
-            topHdr.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 52f));
+            var topHdr = new TableLayoutPanel { Dock = DockStyle.Top, Height = 40, ColumnCount = 2, RowCount = 1 };
+            topHdr.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 42f));
+            topHdr.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 58f));
 
             var lblHdr = new Label
             {
@@ -111,12 +111,12 @@ namespace SchoolClientApp
                 Dock = DockStyle.Fill,
                 FlowDirection = FlowDirection.RightToLeft,
                 WrapContents = false,
-                Padding = new Padding(0, 2, 0, 0)
+                Padding = new Padding(0, 3, 0, 0)
             };
-            var btnOffAll = ClientUI.MakeBtn("🔴 إيقاف الكل", Color.FromArgb(220, 38, 38), new Size(92, 28));
-            var btnOnAll = ClientUI.MakeBtn("🟢 تشغيل الكل", ClientUI.DarkTeal, new Size(92, 28));
-            var btnOffSel = ClientUI.MakeBtn("⏹ إيقاف المحدد", Color.FromArgb(180, 83, 9), new Size(115, 28));
-            var btnOnSel = ClientUI.MakeBtn("▶ تشغيل المحدد", ClientUI.Emerald, new Size(115, 28));
+            var btnOffAll = ClientUI.MakeBtn("🔴 إيقاف الكل", Color.FromArgb(220, 38, 38), new Size(115, 30));
+            var btnOnAll = ClientUI.MakeBtn("🟢 تشغيل الكل", ClientUI.DarkTeal, new Size(115, 30));
+            var btnOffSel = ClientUI.MakeBtn("⏹ إيقاف المحدد", Color.FromArgb(180, 83, 9), new Size(135, 30));
+            var btnOnSel = ClientUI.MakeBtn("▶ تشغيل المحدد", ClientUI.Emerald, new Size(135, 30));
 
             btnOnSel.Click += async (s, e) => await SendSelectedProjectorsCmd("PWR ON");
             btnOffSel.Click += async (s, e) => await SendSelectedProjectorsCmd("PWR OFF");
@@ -152,7 +152,6 @@ namespace SchoolClientApp
             cardList.Controls.Add(topHdr);
             mainBox.Controls.Add(cardList, 0, 2);
         }
-
 
         private Label MakeLbl(string txt) => new Label { Text = txt, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft };
     }
