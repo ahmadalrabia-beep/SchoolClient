@@ -114,7 +114,7 @@ namespace SchoolClientApp
                 Padding = new Padding(0, 3, 0, 0)
             };
             var btnOffAll = ClientUI.MakeBtn("🔴 إيقاف الكل", Color.FromArgb(220, 38, 38), new Size(115, 30));
-            var btnOnAll = ClientUI.MakeBtn("🟢 تشغيل الكل", ClientUI.DarkTeal, new Size(115, 30));
+            var btnOnAll = ClientUI.MakeBtn("🟢 تشغيل الكل", ClientUI.DarkTeal, new Size(135, 30));
             var btnOffSel = ClientUI.MakeBtn("⏹ إيقاف المحدد", Color.FromArgb(180, 83, 9), new Size(135, 30));
             var btnOnSel = ClientUI.MakeBtn("▶ تشغيل المحدد", ClientUI.Emerald, new Size(135, 30));
 
