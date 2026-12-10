@@ -89,27 +89,43 @@ namespace SchoolClientApp
             cmbMode.SelectedIndex = 2; cardSend.Controls.Add(grid); mainBox.Controls.Add(cardSend, 0, 1);
         }
 
-        private void BuildRoomsList(TableLayoutPanel mainBox)
+                private void BuildRoomsList(TableLayoutPanel mainBox)
         {
             var cardList = new ModernCard { Dock = DockStyle.Fill, Padding = new Padding(12, 8, 12, 8) };
 
-            var topHdr = new Panel { Dock = DockStyle.Top, Height = 36 };
-            var lblHdr = new Label { Text = "🏫  لوحة الفصول الموحدة (البوكس + البروجكتر + الكاميرا) — ضع ✔ أمام الفصل للتحكم:", Dock = DockStyle.Right, Width = 540, ForeColor = ClientUI.DarkTeal, Font = new Font("Segoe UI", 10f, FontStyle.Bold), TextAlign = ContentAlignment.MiddleLeft };
+            var topHdr = new TableLayoutPanel { Dock = DockStyle.Top, Height = 38, ColumnCount = 2, RowCount = 1 };
+            topHdr.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 48f));
+            topHdr.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 52f));
 
-            var pnlProjBtns = new FlowLayoutPanel { Dock = DockStyle.Left, Width = 470, FlowDirection = FlowDirection.LeftToRight, WrapContents = false };
-            var btnOnSel = ClientUI.MakeBtn("▶ تشغيل بروجكتر المحدد", ClientUI.Emerald, new Size(145, 30));
-            var btnOffSel = ClientUI.MakeBtn("⏹ إيقاف بروجكتر المحدد", Color.FromArgb(180, 83, 9), new Size(145, 30));
-            var btnOnAll = ClientUI.MakeBtn("🟢 تشغيل الكل", ClientUI.DarkTeal, new Size(85, 30));
-            var btnOffAll = ClientUI.MakeBtn("🔴 إيقاف الكل", Color.FromArgb(220, 38, 38), new Size(85, 30));
+            var lblHdr = new Label
+            {
+                Text = "🏫  لوحة الفصول الموحدة (البوكس + البروجكتر + الكاميرا):",
+                Dock = DockStyle.Fill,
+                ForeColor = ClientUI.DarkTeal,
+                Font = new Font("Segoe UI", 9.5f, FontStyle.Bold),
+                TextAlign = ContentAlignment.MiddleLeft
+            };
+
+            var pnlProjBtns = new FlowLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                FlowDirection = FlowDirection.RightToLeft,
+                WrapContents = false,
+                Padding = new Padding(0, 2, 0, 0)
+            };
+            var btnOffAll = ClientUI.MakeBtn("🔴 إيقاف الكل", Color.FromArgb(220, 38, 38), new Size(92, 28));
+            var btnOnAll = ClientUI.MakeBtn("🟢 تشغيل الكل", ClientUI.DarkTeal, new Size(92, 28));
+            var btnOffSel = ClientUI.MakeBtn("⏹ إيقاف المحدد", Color.FromArgb(180, 83, 9), new Size(115, 28));
+            var btnOnSel = ClientUI.MakeBtn("▶ تشغيل المحدد", ClientUI.Emerald, new Size(115, 28));
 
             btnOnSel.Click += async (s, e) => await SendSelectedProjectorsCmd("PWR ON");
             btnOffSel.Click += async (s, e) => await SendSelectedProjectorsCmd("PWR OFF");
             btnOnAll.Click += async (s, e) => await SendProjectorCmd("all", "PWR ON");
             btnOffAll.Click += async (s, e) => await SendProjectorCmd("all", "PWR OFF");
 
-            pnlProjBtns.Controls.AddRange(new Control[] { btnOnSel, btnOffSel, btnOnAll, btnOffAll });
-            topHdr.Controls.Add(pnlProjBtns);
-            topHdr.Controls.Add(lblHdr);
+            pnlProjBtns.Controls.AddRange(new Control[] { btnOffAll, btnOnAll, btnOffSel, btnOnSel });
+            topHdr.Controls.Add(lblHdr, 0, 0);
+            topHdr.Controls.Add(pnlProjBtns, 1, 0);
 
             lvRooms = new ListView
             {
@@ -124,18 +140,19 @@ namespace SchoolClientApp
                 RightToLeft = RightToLeft.Yes,
                 RightToLeftLayout = true
             };
-            lvRooms.Columns.Add("الرقم", 65);
-            lvRooms.Columns.Add("الفصل / القاعة", 155);
-            lvRooms.Columns.Add("🖥 حالة البوكس", 130);
-            lvRooms.Columns.Add("📽 حالة البروجكتر", 210);
-            lvRooms.Columns.Add("📷 الكاميرا", 115);
-            lvRooms.Columns.Add("الوضع الحالي", 150);
+            lvRooms.Columns.Add("الرقم", 60);
+            lvRooms.Columns.Add("الفصل / القاعة", 150);
+            lvRooms.Columns.Add("🖥 حالة البوكس", 125);
+            lvRooms.Columns.Add("📽 حالة البروجكتر", 200);
+            lvRooms.Columns.Add("📷 الكاميرا", 110);
+            lvRooms.Columns.Add("الوضع الحالي", 145);
             lvRooms.Columns.Add("آخر مرسل", 135);
 
             cardList.Controls.Add(lvRooms);
             cardList.Controls.Add(topHdr);
             mainBox.Controls.Add(cardList, 0, 2);
         }
+
 
         private Label MakeLbl(string txt) => new Label { Text = txt, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft };
     }
